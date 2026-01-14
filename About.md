@@ -1,101 +1,57 @@
-QRES: A Deterministic, Prediction-Driven Consensus System for Edge IoT
+# About QRES
 
-Technical Whitepaper & Architectural Overview
+> **Produce. Predict. Preserve.**
 
-Abstract
+**QRES** (Quantum-Relational Encoding System) is a distributed system designed to solve the "Bandwidth vs. Privacy" conflict in Edge IoT. Unlike traditional compression algorithms that focus solely on storage, QRES treats data compression as a **prediction-driven consensus problem**.
 
-The Internet of Things (IoT) faces a fundamental conflict between bandwidth and privacy. Traditional compression methods reduce file size but still transmit raw data, exposing user information and consuming valuable bandwidth. QRES (Quality Resilient Edge System) resolves this conflict by shifting the paradigm from data compression to predictive consensus. By treating data transmission as a "surprise" management problem, QRES enables edge devices to remain silent as long as their behavior matches a shared, deterministic model. This paper outlines the core architecture of QRES, including its bio-mimetic "Body and Mind" design, its entropy-based "Gatekeeper," and its "Immune System" for distributed security.
+It enables edge devices to collaborate on building a shared predictive model of the environment. By transmitting only the *deviations* from this model (residuals) rather than raw data, QRES achieves massive bandwidth reduction while maintaining cryptographic privacy guarantees.
 
-1. Introduction: The Philosophy of "Predictive Consensus"
+## The "Living Brain" Architecture
 
-Standard compression algorithms (like ZIP or JPEG) operate on the principle of redundancy removal—finding repeated patterns in a static file to shrink it. QRES operates on the principle of Predictive Coding.
+QRES adopts a bio-mimetic architecture that strictly separates deterministic execution from adaptive learning. This ensures bit-perfect reproducibility across heterogeneous hardware (x86 servers, ARM microcontrollers, and WASM clients) while allowing the system to adapt to new data regimes.
 
-In the QRES model, the sender (Edge Device) and receiver (Cloud/Server) share an identical, synchronized "brain." Both sides continually predict the next data point based on past behavior.
+### 1. The Body (`crates/qres_core`)
+*   **Role**: Execution & Enforcement
+*   **Tech**: `no_std` Rust, Q16.16 Fixed-Point Arithmetic.
+*   **Function**: A deterministic engine that handles the critical path of data compression and verification. It uses fixed-point math to guarantee that `result_x86 == result_arm`, preventing "butterfly effect" drift in distributed consensus.
 
-• If the prediction is correct: No data is transmitted. Silence implies consensus.
+### 2. The Mind (`crates/qres_daemon`)
+*   **Role**: Adaptation & Strategy
+*   **Tech**: Async Rust, Neural Networks, Heuristics.
+*   **Function**: An asynchronous background service that continuously monitors signal complexity. It acts as a **Hybrid Gatekeeper**, dynamically switching between:
+    *   **Neural Prediction:** For structured, predictable data (stable weather, regular sensor readings).
+    *   **Bit-Packing:** For high-entropy noise or chaotic events (storms, grid failures).
 
-• If the prediction fails: Only the "residual" (the error difference) is transmitted.
+### 3. The Immune System (Security Layer)
+*   **Role**: Defense & Purity
+*   **Tech**: Differential Privacy, Zero-Knowledge Proofs, Byzantine Fault Tolerance.
+*   **Function**: A suite of protocols ensuring no single node can poison the swarm model or leak private user data.
+    *   **Ghost Protocol**: Ensures privacy via noise injection and secure aggregation.
+    *   **Reputation Manager**: Identifies and bans malicious nodes using trust scoring.
+    *   **Krum Aggregation**: Provides mathematical resilience against Byzantine attacks (up to 45% malicious nodes).
 
-This approach transforms massive streams of sensor data into tiny, sporadic updates. It not only saves bandwidth but inherently preserves privacy: because raw sensor readings are rarely sent, an interceptor sees only meaningless error values, not the actual data.
+## Performance & Validation
 
-2. The Core Architecture: A "Living" System
+QRES has been validated on single-core generic hardware, demonstrating significant advantages over traditional approaches for edge-consensus tasks.
 
-QRES adopts a bio-mimetic architecture that separates deterministic execution from adaptive learning.
+| Feature | QRES (v16.5) | Traditional Federated Learning | Standard Compression (LZ4/Gzip) |
+| :--- | :--- | :--- | :--- |
+| **Primary Goal** | **Data Consensus** | Model Training | Storage Optimization |
+| **Bandwidth (Daily)** | **~8 KB (Seed Sync)** | ~2.3 GB (Model Weights) | Varies (Raw Payload) |
+| **Determinism** | **Bit-Perfect (Q16.16)** | Float (Hardware Dependent) | Byte-Exact |
+| **Privacy** | **DP + ZK + Secure Agg** | Partial | None |
+| **Drift Handling** | **Hybrid Gatekeeper** | Catastrophic Forgetting | N/A |
 
-2.1 The Body (crates/qres_core)
+## Project Status
 
-The "Body" is the execution engine responsible for making real-time predictions. It is built to be lightweight, fast, and, most importantly, deterministic.
+QRES is currently in the **v16.5 "Immune System Era"**.
+*   **Production Ready**: Core compression engine, P2P weight sharing, WASM decoder, IoT Dashboard.
+*   **Experimental**: Federated "Dreaming" (generative validation), Explicit Fallback Modes.
 
-• Q16.16 Fixed-Point Arithmetic:
+## Citation
 
-To guarantee that a microcontroller in the field and a server in the cloud generate the exact same prediction, QRES abandons standard floating-point math (which varies between chips). Instead, it uses Q16.16 fixed-point arithmetic. This ensures bit-perfect reproducibility across all hardware architectures (x86, ARM, WASM), preventing "model drift" where the sender and receiver slowly fall out of sync.
+QRES is an open-source research initiative. If you use QRES in your work, please cite the software:
 
-• Spiking Neural Networks (SNNs):
-
-Unlike traditional neural networks that continuously process numbers, the QRES Body uses event-driven SNNs.
-
-• The Leaky Bucket Model: Neurons act like capacitors. They integrate incoming signals (pressure) and "leak" over time.
-
-• The Spike: A neuron only fires when its internal pressure hits a threshold, creating a binary event.
-
-• Efficiency: If the input data is static, the "buckets" never fill, the neurons never fire, and the system consumes negligible power.
-
-2.2 The Mind (crates/qres_daemon)
-
-While the Body reacts, the "Mind" learns. Running as an asynchronous background service, the Mind observes the performance of the Body.
-
-• The Feedback Loop: If the Body's predictions start failing (generating large residuals), the Mind recognizes that the data pattern has shifted.
-
-• The Update: It calculates new model weights to fit the new pattern.
-
-• The Sync: Instead of sending raw data, the Mind transmits a tiny "seed" or weight update to the receiver, realigning the consensus.
-
-3. The Gatekeeper: Handling Entropy
-
-Real-world environments are chaotic. A sudden storm or sensor malfunction can create high-entropy noise that is mathematically impossible to predict. QRES handles this via the Gatekeeper, a hybrid switching mechanism.
-
-3.1 The Metric: Entropy
-
-Before processing, the system calculates the signal entropy (measured in bits per byte).
-
-• The Threshold: 7.5 bits/byte.
-
-3.2 The Switch (Calm vs. Storm)
-
-• Neural Mode (Low Entropy):
-
-When data is structured (the "Calm"), the Gatekeeper engages the SNN predictors. This yields maximum compression ratios (up to 22:1) by successfully predicting the signal curve.
-
-• Bit-Packing Mode (High Entropy):
-
-When data becomes chaotic (the "Storm"), the Gatekeeper instantly bypasses the neural network. Recognizing that prediction is futile, it switches to Bit-Packing—a low-latency, "rugged" mode that transmits raw data efficiently.
-
-• Benefit: This acts as a "circuit breaker," preventing the device from wasting battery trying to predict random noise and ensuring zero latency during critical events.
-
-4. The Immune System: The Ghost Protocol
-
-In a distributed "hive mind," bad actors (hackers or faulty sensors) pose a risk of poisoning the shared model. QRES defends the swarm using a three-layer security stack known as the Ghost Protocol.
-
-4.1 Differential Privacy (The Blur)
-
-To prevent reverse-engineering of specific user data, QRES injects calculated mathematical noise into model updates. The swarm learns the average behavior of the fleet, but it is mathematically impossible to distinguish the specific data of any single device (e.g., "Alice's Thermostat").
-
-4.2 Secure Aggregation (The Secret Ballot)
-
-Updates are aggregated using a cryptographic protocol where the server only sees the final sum of the adjustments. It effectively allows the fleet to vote on the new model weights inside a "locked box," ensuring that individual contributions remain invisible during transit.
-
-4.3 Zero-Knowledge Proofs (The Lie Detector)
-
-To prevent "model poisoning" (where a malicious node sends fake updates to ruin the consensus), QRES employs Zero-Knowledge Proofs (ZKPs).
-
-• The Challenge: A node must prove it actually ran the Q16.16 code on valid data.
-
-• The Proof: The node generates a cryptographic proof of its computation.
-
-• The Verification: The network verifies the proof without ever seeing the raw data. If a node lies about its result, it cannot generate a valid proof, and the update is instantly rejected.
-
-Conclusion
-
-QRES represents a shift from transmitting data to transmitting intelligence. By combining deterministic Spiking Neural Networks with a robust entropy-based Gatekeeper and Zero-Knowledge security, it creates a resilient nervous system for the IoT edge. It ensures that devices speak only when necessary, adapt to changing environments, and maintain consensus without compromising privacy.
-
+*   **Version**: v16.5.0
+*   **DOI**: [10.5281/zenodo.18246044](https://doi.org/10.5281/zenodo.18246044)
 
